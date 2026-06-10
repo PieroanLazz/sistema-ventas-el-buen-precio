@@ -25,9 +25,13 @@ public class InventarioController {
     private final MovimientoInventarioDAO movimientoDAO;
     private final ProductoDAO productoDAO;
 
+    public InventarioController(MovimientoInventarioDAO movimientoDAO, ProductoDAO productoDAO) {
+        this.movimientoDAO = movimientoDAO;
+        this.productoDAO = productoDAO;
+    }
+
     public InventarioController() {
-        this.movimientoDAO = new MovimientoInventarioDAO();
-        this.productoDAO = new ProductoDAO();
+        this(new MovimientoInventarioDAO(), new ProductoDAO());
     }
 
     /**

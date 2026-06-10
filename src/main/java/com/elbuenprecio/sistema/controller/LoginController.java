@@ -1,36 +1,39 @@
 package com.elbuenprecio.sistema.controller;
 
 import com.elbuenprecio.sistema.dao.UsuarioDAO;
+import com.elbuenprecio.sistema.model.Rol;
 import com.elbuenprecio.sistema.model.Usuario;
 import com.elbuenprecio.sistema.util.SesionActual;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Controlador para la autenticación y gestión de sesiones de usuario.
- */
 public class LoginController {
 
     private static final Logger logger = LoggerFactory.getLogger(LoginController.class);
     private static final int MAX_INTENTOS = 3;
 
     private final UsuarioDAO usuarioDAO;
-    private static int intentosFallidos;
+    private final Map<String, Integer> intentosPorUsuario = new ConcurrentHashMap<>();
 
-    public LoginController() {
-        this.usuarioDAO = new UsuarioDAO();
+    private static final Map<Rol, Set<String>> PERMISOS_POR_ROL = Map.of(
+            Rol.ADMIN, Set.of("ventas", "productos", "clientes", "proveedores", "inventario", "reportes", "usuarios", "cierre_caja"),
+            Rol.VENDEDOR, Set.of("ventas", "clientes", "cierre_caja"),
+            Rol.ALMACENERO, Set.of("productos", "inventario", "proveedores")
+    );
+
+    public LoginController(UsuarioDAO usuarioDAO) {
+        this.usuarioDAO = usuarioDAO;
     }
 
-    /**
-     * Autentica un usuario en el sistema.
-     *
-     * @param usuario  Nombre de usuario
-     * @param password Contraseña en texto plano
-     * @return Usuario autenticado
-     * @throws SecurityException si las credenciales son inválidas o la cuenta está bloqueada
-     */
+    public LoginController() {
+        this(new UsuarioDAO());
+    }
+
     public Usuario autenticar(String usuario, String password) {
         if (usuario == null || usuario.trim().isEmpty()) {
             throw new SecurityException("Debe ingresar un nombre de usuario");
@@ -39,19 +42,22 @@ public class LoginController {
             throw new SecurityException("Debe ingresar su contraseña");
         }
 
-        if (intentosFallidos >= MAX_INTENTOS) {
+        String usuarioTrim = usuario.trim();
+        int intentos = intentosPorUsuario.getOrDefault(usuarioTrim, 0);
+        if (intentos >= MAX_INTENTOS) {
             throw new SecurityException("Cuenta bloqueada temporalmente por múltiples intentos fallidos. Contacte al administrador.");
         }
 
         try {
-            Usuario usuarioAutenticado = usuarioDAO.autenticar(usuario.trim(), password);
+            Usuario usuarioAutenticado = usuarioDAO.autenticar(usuarioTrim, password);
             SesionActual.iniciarSesion(usuarioAutenticado);
-            intentosFallidos = 0;
-            logger.info("Inicio de sesión exitoso: {}", usuario);
+            intentosPorUsuario.remove(usuarioTrim);
+            logger.info("Inicio de sesión exitoso: {}", usuarioTrim);
             return usuarioAutenticado;
         } catch (SecurityException e) {
-            intentosFallidos++;
-            logger.warn("Intento de inicio de sesión fallido ({}/{}): {}", intentosFallidos, MAX_INTENTOS, usuario);
+            intentosPorUsuario.merge(usuarioTrim, 1, Integer::sum);
+            int nuevosIntentos = intentosPorUsuario.get(usuarioTrim);
+            logger.warn("Intento de inicio de sesión fallido ({}/{}): {}", nuevosIntentos, MAX_INTENTOS, usuarioTrim);
             throw e;
         } catch (SQLException e) {
             logger.error("Error de base de datos en autenticación: {}", e.getMessage());
@@ -59,14 +65,19 @@ public class LoginController {
         }
     }
 
-    /**
-     * Cierra la sesión del usuario actual.
-     */
+    public boolean tienePermiso(String modulo) {
+        Usuario usuario = SesionActual.getUsuarioLogueado();
+        if (usuario == null || usuario.getRol() == null) {
+            return false;
+        }
+        Set<String> permisos = PERMISOS_POR_ROL.get(usuario.getRol());
+        return permisos != null && permisos.contains(modulo);
+    }
+
     public void cerrarSesion() {
         String usuario = SesionActual.getUsuarioLogueado() != null ?
                 SesionActual.getUsuarioLogueado().getUsuario() : "desconocido";
         SesionActual.cerrarSesion();
-        intentosFallidos = 0;
         logger.info("Sesión cerrada: {}", usuario);
     }
 }

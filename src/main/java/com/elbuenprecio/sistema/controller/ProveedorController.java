@@ -18,8 +18,12 @@ public class ProveedorController {
 
     private final ProveedorDAO proveedorDAO;
 
+    public ProveedorController(ProveedorDAO proveedorDAO) {
+        this.proveedorDAO = proveedorDAO;
+    }
+
     public ProveedorController() {
-        this.proveedorDAO = new ProveedorDAO();
+        this(new ProveedorDAO());
     }
 
     /**

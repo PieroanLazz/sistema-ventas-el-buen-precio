@@ -1,0 +1,8 @@
+# Configuracion de base de datos - copiar a db.properties y completar
+db.host=localhost
+db.port=3306
+db.name=sistema_ventas
+db.user=TU_USUARIO
+db.password=TU_PASSWORD
+db.ssl=true
+db.publicKeyRetrieval=false

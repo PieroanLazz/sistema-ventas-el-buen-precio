@@ -2,7 +2,6 @@ package com.elbuenprecio.sistema.view;
 
 import com.elbuenprecio.sistema.controller.LoginController;
 import com.elbuenprecio.sistema.model.Usuario;
-import com.elbuenprecio.sistema.util.SesionActual;
 import com.elbuenprecio.sistema.view.componentes.Estilo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,12 +121,16 @@ public class LoginView extends JFrame {
 
     private void autenticar() {
         String usuario = txtUsuario.getText().trim();
-        String password = new String(txtPassword.getPassword());
+        char[] passwordChars = txtPassword.getPassword();
 
-        if (usuario.isEmpty() || password.isEmpty()) {
+        if (usuario.isEmpty() || passwordChars.length == 0) {
             lblError.setText("Debe ingresar usuario y contrasena");
+            java.util.Arrays.fill(passwordChars, '\0');
             return;
         }
+
+        String password = new String(passwordChars);
+        java.util.Arrays.fill(passwordChars, '\0');
 
         try {
             Usuario user = loginController.autenticar(usuario, password);
@@ -138,11 +141,12 @@ public class LoginView extends JFrame {
             lblError.setText(e.getMessage());
             txtPassword.setText("");
             txtPassword.requestFocus();
+        } finally {
+            password = null;
         }
     }
 
     private void abrirDashboard(Usuario usuario) {
-        SesionActual.iniciarSesion(usuario);
         DashboardView dashboard = new DashboardView(usuario, loginController);
         dashboard.setVisible(true);
         dispose();

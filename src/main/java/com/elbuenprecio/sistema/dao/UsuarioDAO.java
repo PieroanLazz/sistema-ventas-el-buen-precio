@@ -45,7 +45,7 @@ public class UsuarioDAO implements CrudDAO<Usuario, Integer> {
                 if (rs.next()) {
                     String hashAlmacenado = rs.getString("password_hash");
                     if (!rs.getBoolean("activo")) {
-                        throw new SecurityException("El usuario se encuentra desactivado. Contacte al administrador.");
+                        throw new SecurityException("Usuario o contraseña incorrectos");
                     }
                     if (CifradoBCrypt.verificarPassword(passwordPlano, hashAlmacenado)) {
                         logger.info("Autenticación exitosa para usuario: {}", usuario);

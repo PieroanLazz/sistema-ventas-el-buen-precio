@@ -1,18 +1,21 @@
 package com.elbuenprecio.sistema.util;
 
+import com.google.common.base.Preconditions;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.validator.routines.EmailValidator;
+
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
 
-/**
- * Clase utilitaria para validaciones de datos de entrada.
- * Todos los métodos lanzan IllegalArgumentException con mensajes descriptivos en español.
- */
 public class Validador {
 
     private static final Pattern PATRON_DNI = Pattern.compile("\\d{8}");
     private static final Pattern PATRON_RUC = Pattern.compile("\\d{11}");
-    private static final Pattern PATRON_EMAIL = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     private static final Pattern PATRON_TELEFONO = Pattern.compile("^[0-9+\\- ]{6,20}$");
+    private static final Pattern PATRON_PASSWORD_MAYUSCULA = Pattern.compile(".*[A-Z].*");
+    private static final Pattern PATRON_PASSWORD_MINUSCULA = Pattern.compile(".*[a-z].*");
+    private static final Pattern PATRON_PASSWORD_DIGITO = Pattern.compile(".*\\d.*");
+    private static final Pattern PATRON_PASSWORD_ESPECIAL = Pattern.compile(".*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?].*");
 
     /**
      * Valida que el DNI tenga exactamente 8 dígitos numéricos.
@@ -50,10 +53,10 @@ public class Validador {
      * @throws IllegalArgumentException si el email no cumple el formato
      */
     public static boolean esEmailValido(String email) {
-        if (email == null || email.trim().isEmpty()) {
+        if (StringUtils.isBlank(email)) {
             return true;
         }
-        if (!PATRON_EMAIL.matcher(email).matches()) {
+        if (!EmailValidator.getInstance().isValid(email)) {
             throw new IllegalArgumentException("El formato del email no es válido");
         }
         return true;
@@ -67,23 +70,14 @@ public class Validador {
      * @throws IllegalArgumentException si el valor es nulo, cero o negativo
      */
     public static boolean esDecimalPositivo(BigDecimal valor) {
-        if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("El valor debe ser un número decimal positivo mayor a cero");
-        }
+        Preconditions.checkArgument(valor != null && valor.compareTo(BigDecimal.ZERO) > 0,
+                "El valor debe ser un número decimal positivo mayor a cero");
         return true;
     }
 
-    /**
-     * Valida que un campo de texto no esté vacío ni sea nulo.
-     *
-     * @param campo Campo a validar
-     * @return true si el campo no está vacío
-     * @throws IllegalArgumentException si el campo es nulo o vacío
-     */
     public static boolean esCampoVacio(String campo) {
-        if (campo == null || campo.trim().isEmpty()) {
-            throw new IllegalArgumentException("Este campo no puede estar vacío");
-        }
+        Preconditions.checkArgument(StringUtils.isNotBlank(campo),
+                "Este campo no puede estar vacío");
         return true;
     }
 
@@ -95,7 +89,7 @@ public class Validador {
      * @throws IllegalArgumentException si el teléfono no cumple el formato
      */
     public static boolean esTelefonoValido(String telefono) {
-        if (telefono == null || telefono.trim().isEmpty()) {
+        if (StringUtils.isBlank(telefono)) {
             return true;
         }
         if (!PATRON_TELEFONO.matcher(telefono).matches()) {
@@ -114,6 +108,33 @@ public class Validador {
     public static boolean esCantidadPositiva(int cantidad) {
         if (cantidad <= 0) {
             throw new IllegalArgumentException("La cantidad debe ser un número entero positivo");
+        }
+        return true;
+    }
+
+    public static boolean esLongitudValida(String valor, int min, int max, String nombreCampo) {
+        if (valor == null || valor.length() < min || valor.length() > max) {
+            throw new IllegalArgumentException(
+                    nombreCampo + " debe tener entre " + min + " y " + max + " caracteres");
+        }
+        return true;
+    }
+
+    public static boolean esPasswordSegura(String password) {
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("La contraseña debe tener al menos 8 caracteres");
+        }
+        if (!PATRON_PASSWORD_MAYUSCULA.matcher(password).matches()) {
+            throw new IllegalArgumentException("La contraseña debe contener al menos una letra mayúscula");
+        }
+        if (!PATRON_PASSWORD_MINUSCULA.matcher(password).matches()) {
+            throw new IllegalArgumentException("La contraseña debe contener al menos una letra minúscula");
+        }
+        if (!PATRON_PASSWORD_DIGITO.matcher(password).matches()) {
+            throw new IllegalArgumentException("La contraseña debe contener al menos un dígito");
+        }
+        if (!PATRON_PASSWORD_ESPECIAL.matcher(password).matches()) {
+            throw new IllegalArgumentException("La contraseña debe contener al menos un carácter especial");
         }
         return true;
     }

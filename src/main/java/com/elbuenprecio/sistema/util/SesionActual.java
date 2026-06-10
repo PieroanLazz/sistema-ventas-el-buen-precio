@@ -13,6 +13,9 @@ public class SesionActual {
     private SesionActual() {}
 
     public static void iniciarSesion(Usuario usuario) {
+        if (usuario != null) {
+            usuario.setPasswordHash(null);
+        }
         USUARIO_ACTUAL.set(usuario);
     }
 

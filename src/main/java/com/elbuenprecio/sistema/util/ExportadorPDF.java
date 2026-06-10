@@ -1,5 +1,7 @@
 package com.elbuenprecio.sistema.util;
 
+import com.elbuenprecio.sistema.model.DetalleVenta;
+import com.elbuenprecio.sistema.model.Venta;
 import com.itextpdf.kernel.font.PdfFont;
 import com.itextpdf.kernel.font.PdfFontFactory;
 import com.itextpdf.kernel.pdf.PdfDocument;
@@ -15,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import javax.swing.*;
 import javax.swing.table.TableModel;
 import java.io.FileOutputStream;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -94,8 +97,142 @@ public class ExportadorPDF {
 
         logger.info("PDF generado exitosamente: {}", rutaArchivo);
         } catch (Exception e) {
-            logger.error("Error al generar PDF: {}", e.getMessage());
-            throw new Exception("Error al generar el PDF: " + e.getMessage(), e);
+        logger.error("Error al generar PDF: {}", e.getMessage());
+        throw new Exception("Error al generar el PDF: " + e.getMessage(), e);
+    }
+    }
+
+    public static void generarComprobanteVenta(Venta venta, String rutaArchivo) throws Exception {
+        logger.info("Generando comprobante PDF para venta #{} -> {}", venta.getId(), rutaArchivo);
+        try (FileOutputStream fos = new FileOutputStream(rutaArchivo);
+             PdfWriter writer = new PdfWriter(fos);
+             PdfDocument pdfDoc = new PdfDocument(writer);
+             Document document = new Document(pdfDoc)) {
+
+            PdfFont font = PdfFontFactory.createFont("Helvetica");
+            PdfFont boldFont = PdfFontFactory.createFont("Helvetica-Bold");
+
+            document.add(new Paragraph("EL BUEN PRECIO")
+                    .setFont(boldFont).setFontSize(18).setMarginBottom(2));
+            document.add(new Paragraph("Sistema de Gestion de Ventas")
+                    .setFont(font).setFontSize(9).setMarginBottom(10));
+
+            document.add(new Paragraph("COMPROBANTE DE VENTA")
+                    .setFont(boldFont).setFontSize(14).setMarginBottom(8));
+
+            document.add(new Paragraph("Venta #: " + venta.getId()).setFont(font).setFontSize(10));
+            document.add(new Paragraph("Fecha: " + venta.getFecha().format(
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).setFont(font).setFontSize(10));
+            document.add(new Paragraph("Metodo de Pago: " + venta.getMetodoPago().name())
+                    .setFont(font).setFontSize(10));
+            if (venta.getNombreCliente() != null && !venta.getNombreCliente().isEmpty()) {
+                document.add(new Paragraph("Cliente: " + venta.getNombreCliente())
+                        .setFont(font).setFontSize(10));
+            }
+
+            document.add(new Paragraph(" ").setFont(font));
+
+            Table pdfTable = new Table(UnitValue.createPercentArray(new float[]{4, 1, 2, 2}));
+            pdfTable.setWidth(UnitValue.createPercentValue(100));
+
+            pdfTable.addHeaderCell(new Cell().add(new Paragraph("Producto").setFont(boldFont).setFontSize(9)));
+            pdfTable.addHeaderCell(new Cell().add(new Paragraph("Cant.").setFont(boldFont).setFontSize(9)));
+            pdfTable.addHeaderCell(new Cell().add(new Paragraph("P. Unit.").setFont(boldFont).setFontSize(9)));
+            pdfTable.addHeaderCell(new Cell().add(new Paragraph("Subtotal").setFont(boldFont).setFontSize(9)));
+
+            for (DetalleVenta det : venta.getListaDetalles()) {
+                pdfTable.addCell(new Cell().add(new Paragraph(det.getNombreProducto()).setFont(font).setFontSize(9)));
+                pdfTable.addCell(new Cell().add(new Paragraph(String.valueOf(det.getCantidad())).setFont(font).setFontSize(9)));
+                pdfTable.addCell(new Cell().add(new Paragraph("S/ " + det.getPrecioUnitario()).setFont(font).setFontSize(9)));
+                pdfTable.addCell(new Cell().add(new Paragraph("S/ " + det.getSubtotal()).setFont(font).setFontSize(9)));
+            }
+
+            document.add(pdfTable);
+            document.add(new Paragraph(" ").setFont(font));
+
+            document.add(new Paragraph("TOTAL: S/ " + venta.getTotal())
+                    .setFont(boldFont).setFontSize(14));
+            document.add(new Paragraph(" ").setFont(font));
+            document.add(new Paragraph("Gracias por su compra")
+                    .setFont(font).setFontSize(10).setMarginTop(20));
+
+            logger.info("Comprobante PDF generado exitosamente: {}", rutaArchivo);
+        }
+    }
+
+    public static void generarCierreCajaPdf(String fechaStr, String nombreCajero,
+                                             javax.swing.table.TableModel modelResumen,
+                                             javax.swing.table.TableModel modelDetalle,
+                                             BigDecimal efectivo, BigDecimal tarjeta,
+                                             BigDecimal transferencia, BigDecimal granTotal,
+                                             String rutaArchivo) throws Exception {
+        logger.info("Generando cierre de caja PDF -> {}", rutaArchivo);
+        try (FileOutputStream fos = new FileOutputStream(rutaArchivo);
+             PdfWriter writer = new PdfWriter(fos);
+             PdfDocument pdfDoc = new PdfDocument(writer);
+             Document document = new Document(pdfDoc)) {
+
+            PdfFont font = PdfFontFactory.createFont("Helvetica");
+            PdfFont boldFont = PdfFontFactory.createFont("Helvetica-Bold");
+
+            document.add(new Paragraph("EL BUEN PRECIO")
+                    .setFont(boldFont).setFontSize(18).setMarginBottom(2));
+            document.add(new Paragraph("CIERRE DE CAJA")
+                    .setFont(boldFont).setFontSize(14).setMarginBottom(8));
+
+            document.add(new Paragraph("Fecha: " + fechaStr).setFont(font).setFontSize(10));
+            document.add(new Paragraph("Cajero: " + nombreCajero).setFont(font).setFontSize(10));
+            document.add(new Paragraph(" ").setFont(font));
+
+            document.add(new Paragraph("RESUMEN POR METODO DE PAGO")
+                    .setFont(boldFont).setFontSize(11).setMarginBottom(4));
+
+            Table tablaResumenPDF = new Table(UnitValue.createPercentArray(new float[]{3, 2}));
+            tablaResumenPDF.setWidth(UnitValue.createPercentValue(100));
+            tablaResumenPDF.addHeaderCell(new Cell().add(new Paragraph("Metodo de Pago").setFont(boldFont).setFontSize(9)));
+            tablaResumenPDF.addHeaderCell(new Cell().add(new Paragraph("Total").setFont(boldFont).setFontSize(9)));
+
+            for (int i = 0; i < modelResumen.getRowCount(); i++) {
+                tablaResumenPDF.addCell(new Cell().add(new Paragraph(
+                        modelResumen.getValueAt(i, 0).toString()).setFont(font).setFontSize(9)));
+                tablaResumenPDF.addCell(new Cell().add(new Paragraph(
+                        modelResumen.getValueAt(i, 1).toString()).setFont(font).setFontSize(9)));
+            }
+
+            document.add(tablaResumenPDF);
+            document.add(new Paragraph(" ").setFont(font));
+
+            document.add(new Paragraph("Efectivo: S/ " + efectivo).setFont(font).setFontSize(10));
+            document.add(new Paragraph("Tarjeta: S/ " + tarjeta).setFont(font).setFontSize(10));
+            document.add(new Paragraph("Transferencia: S/ " + transferencia).setFont(font).setFontSize(10));
+            document.add(new Paragraph("GRAN TOTAL: S/ " + granTotal)
+                    .setFont(boldFont).setFontSize(14).setMarginBottom(10));
+
+            document.add(new Paragraph(" ").setFont(font));
+            document.add(new Paragraph("DETALLE DE VENTAS DEL DIA")
+                    .setFont(boldFont).setFontSize(11).setMarginBottom(4));
+            document.add(new Paragraph("Total transacciones: " + modelDetalle.getRowCount())
+                    .setFont(font).setFontSize(9).setMarginBottom(6));
+
+            Table tablaDetallePDF = new Table(UnitValue.createPercentArray(new float[]{1, 1, 2, 2, 3, 2}));
+            tablaDetallePDF.setWidth(UnitValue.createPercentValue(100));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("ID").setFont(boldFont).setFontSize(8)));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Hora").setFont(boldFont).setFontSize(8)));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Total").setFont(boldFont).setFontSize(8)));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Metodo").setFont(boldFont).setFontSize(8)));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Cliente").setFont(boldFont).setFontSize(8)));
+            tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Estado").setFont(boldFont).setFontSize(8)));
+
+            for (int i = 0; i < modelDetalle.getRowCount(); i++) {
+                for (int c = 0; c < modelDetalle.getColumnCount(); c++) {
+                    Object val = modelDetalle.getValueAt(i, c);
+                    tablaDetallePDF.addCell(new Cell().add(
+                            new Paragraph(val != null ? val.toString() : "").setFont(font).setFontSize(8)));
+                }
+            }
+
+            document.add(tablaDetallePDF);
+            logger.info("Cierre de caja PDF generado exitosamente: {}", rutaArchivo);
         }
     }
 }

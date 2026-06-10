@@ -3,15 +3,9 @@ package com.elbuenprecio.sistema.view;
 import com.elbuenprecio.sistema.controller.VentaController;
 import com.elbuenprecio.sistema.model.Usuario;
 import com.elbuenprecio.sistema.model.Venta;
+import com.elbuenprecio.sistema.util.ExportadorExcel;
+import com.elbuenprecio.sistema.util.ExportadorPDF;
 import com.elbuenprecio.sistema.view.componentes.Estilo;
-import com.itextpdf.kernel.font.PdfFontFactory;
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.layout.Document;
-import com.itextpdf.layout.element.Cell;
-import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.UnitValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -218,73 +212,10 @@ public class CierreCajaView extends JPanel {
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             try {
                 String ruta = chooser.getSelectedFile().getAbsolutePath();
-                try (PdfWriter writer = new PdfWriter(ruta);
-                     PdfDocument pdfDoc = new PdfDocument(writer);
-                     Document document = new Document(pdfDoc)) {
-
-                    var font = PdfFontFactory.createFont("Helvetica");
-                    var boldFont = PdfFontFactory.createFont("Helvetica-Bold");
-
-                    document.add(new Paragraph("EL BUEN PRECIO")
-                            .setFont(boldFont).setFontSize(18).setMarginBottom(2));
-                    document.add(new Paragraph("CIERRE DE CAJA")
-                            .setFont(boldFont).setFontSize(14).setMarginBottom(8));
-
-                    document.add(new Paragraph("Fecha: " + fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
-                            .setFont(font).setFontSize(10));
-                    document.add(new Paragraph("Cajero: " + usuario.getNombre())
-                            .setFont(font).setFontSize(10));
-                    document.add(new Paragraph(" ").setFont(font));
-
-                    document.add(new Paragraph("RESUMEN POR METODO DE PAGO")
-                            .setFont(boldFont).setFontSize(11).setMarginBottom(4));
-
-                    Table tablaResumenPDF = new Table(UnitValue.createPercentArray(new float[]{3, 2}));
-                    tablaResumenPDF.setWidth(UnitValue.createPercentValue(100));
-                    tablaResumenPDF.addHeaderCell(new Cell().add(new Paragraph("Metodo de Pago").setFont(boldFont).setFontSize(9)));
-                    tablaResumenPDF.addHeaderCell(new Cell().add(new Paragraph("Total").setFont(boldFont).setFontSize(9)));
-
-                    for (int i = 0; i < modelResumen.getRowCount(); i++) {
-                        tablaResumenPDF.addCell(new Cell().add(new Paragraph(
-                                modelResumen.getValueAt(i, 0).toString()).setFont(font).setFontSize(9)));
-                        tablaResumenPDF.addCell(new Cell().add(new Paragraph(
-                                modelResumen.getValueAt(i, 1).toString()).setFont(font).setFontSize(9)));
-                    }
-
-                    document.add(tablaResumenPDF);
-                    document.add(new Paragraph(" ").setFont(font));
-
-                    document.add(new Paragraph("Efectivo: S/ " + efectivo).setFont(font).setFontSize(10));
-                    document.add(new Paragraph("Tarjeta: S/ " + tarjeta).setFont(font).setFontSize(10));
-                    document.add(new Paragraph("Transferencia: S/ " + transferencia).setFont(font).setFontSize(10));
-                    document.add(new Paragraph("GRAN TOTAL: S/ " + granTotal)
-                            .setFont(boldFont).setFontSize(14).setMarginBottom(10));
-
-                    document.add(new Paragraph(" ").setFont(font));
-                    document.add(new Paragraph("DETALLE DE VENTAS DEL DIA")
-                            .setFont(boldFont).setFontSize(11).setMarginBottom(4));
-                    document.add(new Paragraph("Total transacciones: " + modelVentasDetalle.getRowCount())
-                            .setFont(font).setFontSize(9).setMarginBottom(6));
-
-                    Table tablaDetallePDF = new Table(UnitValue.createPercentArray(new float[]{1, 1, 2, 2, 3, 2}));
-                    tablaDetallePDF.setWidth(UnitValue.createPercentValue(100));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("ID").setFont(boldFont).setFontSize(8)));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Hora").setFont(boldFont).setFontSize(8)));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Total").setFont(boldFont).setFontSize(8)));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Metodo").setFont(boldFont).setFontSize(8)));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Cliente").setFont(boldFont).setFontSize(8)));
-                    tablaDetallePDF.addHeaderCell(new Cell().add(new Paragraph("Estado").setFont(boldFont).setFontSize(8)));
-
-                    for (int i = 0; i < modelVentasDetalle.getRowCount(); i++) {
-                        for (int c = 0; c < modelVentasDetalle.getColumnCount(); c++) {
-                            Object val = modelVentasDetalle.getValueAt(i, c);
-                            tablaDetallePDF.addCell(new Cell().add(
-                                    new Paragraph(val != null ? val.toString() : "").setFont(font).setFontSize(8)));
-                        }
-                    }
-
-                    document.add(tablaDetallePDF);
-                }
+                String fechaStr = fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+                ExportadorPDF.generarCierreCajaPdf(fechaStr, usuario.getNombre(),
+                        modelResumen, modelVentasDetalle,
+                        efectivo, tarjeta, transferencia, granTotal, ruta);
 
                 JOptionPane.showMessageDialog(this, "PDF exportado exitosamente", "Exito", JOptionPane.INFORMATION_MESSAGE);
                 int abrir = JOptionPane.showConfirmDialog(this, "Desea abrir el archivo?", "Abrir", JOptionPane.YES_NO_OPTION);
@@ -310,91 +241,9 @@ public class CierreCajaView extends JPanel {
         if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             try {
                 String ruta = chooser.getSelectedFile().getAbsolutePath();
-                org.apache.poi.ss.usermodel.Workbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
-
-                var headerStyle = workbook.createCellStyle();
-                var headerFont = workbook.createFont();
-                headerFont.setBold(true);
-                headerFont.setFontHeightInPoints((short) 11);
-                headerFont.setColor(org.apache.poi.ss.usermodel.IndexedColors.WHITE.getIndex());
-                headerStyle.setFont(headerFont);
-                headerStyle.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.DARK_BLUE.getIndex());
-                headerStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
-                headerStyle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
-
-                var dataStyle = workbook.createCellStyle();
-                dataStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
-                dataStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
-                dataStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
-                dataStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
-
-                var boldStyle = workbook.createCellStyle();
-                var boldFont = workbook.createFont();
-                boldFont.setBold(true);
-                boldFont.setFontHeightInPoints((short) 12);
-                boldStyle.setFont(boldFont);
-
-                var sheet1 = workbook.createSheet("Resumen");
-                int rowNum = 0;
-                var titleRow = sheet1.createRow(rowNum++);
-                titleRow.createCell(0).setCellValue("Cierre de Caja - " + fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-                titleRow.getCell(0).setCellStyle(boldStyle);
-                rowNum++;
-                var infoRow = sheet1.createRow(rowNum++);
-                infoRow.createCell(0).setCellValue("Cajero:");
-                infoRow.createCell(1).setCellValue(usuario.getNombre());
-                rowNum++;
-
-                var resHeaderRow = sheet1.createRow(rowNum++);
-                String[] resCols = {"Metodo de Pago", "Total"};
-                for (int c = 0; c < resCols.length; c++) {
-                    var cell = resHeaderRow.createCell(c);
-                    cell.setCellValue(resCols[c]);
-                    cell.setCellStyle(headerStyle);
-                }
-                for (int i = 0; i < modelResumen.getRowCount(); i++) {
-                    var row = sheet1.createRow(rowNum++);
-                    row.createCell(0).setCellValue(modelResumen.getValueAt(i, 0).toString());
-                    row.createCell(1).setCellValue(modelResumen.getValueAt(i, 1).toString());
-                    row.getCell(0).setCellStyle(dataStyle);
-                    row.getCell(1).setCellStyle(dataStyle);
-                }
-                rowNum++;
-                var totalRow = sheet1.createRow(rowNum++);
-                totalRow.createCell(0).setCellValue("GRAN TOTAL:");
-                totalRow.createCell(1).setCellValue("S/ " + granTotal);
-                totalRow.getCell(0).setCellStyle(boldStyle);
-                totalRow.getCell(1).setCellStyle(boldStyle);
-
-                for (int c = 0; c < 2; c++) {
-                    sheet1.autoSizeColumn(c);
-                }
-
-                var sheet2 = workbook.createSheet("Detalle Ventas");
-                rowNum = 0;
-                var detHeaderRow = sheet2.createRow(rowNum++);
-                String[] detCols = {"ID", "Hora", "Total", "Metodo Pago", "Cliente", "Estado"};
-                for (int c = 0; c < detCols.length; c++) {
-                    var cell = detHeaderRow.createCell(c);
-                    cell.setCellValue(detCols[c]);
-                    cell.setCellStyle(headerStyle);
-                }
-                for (int i = 0; i < modelVentasDetalle.getRowCount(); i++) {
-                    var row = sheet2.createRow(rowNum++);
-                    for (int c = 0; c < modelVentasDetalle.getColumnCount(); c++) {
-                        Object val = modelVentasDetalle.getValueAt(i, c);
-                        row.createCell(c).setCellValue(val != null ? val.toString() : "");
-                        row.getCell(c).setCellStyle(dataStyle);
-                    }
-                }
-                for (int c = 0; c < detCols.length; c++) {
-                    sheet2.autoSizeColumn(c);
-                }
-
-                try (var fos = new java.io.FileOutputStream(ruta)) {
-                    workbook.write(fos);
-                }
-                workbook.close();
+                String fechaStr = fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+                ExportadorExcel.generarCierreCajaExcel(fechaStr, usuario.getNombre(),
+                        modelResumen, modelVentasDetalle, granTotal, ruta);
 
                 JOptionPane.showMessageDialog(this, "Excel exportado exitosamente", "Exito", JOptionPane.INFORMATION_MESSAGE);
                 int abrir = JOptionPane.showConfirmDialog(this, "Desea abrir el archivo?", "Abrir", JOptionPane.YES_NO_OPTION);

@@ -2,15 +2,9 @@ package com.elbuenprecio.sistema.controller;
 
 import com.elbuenprecio.sistema.dao.*;
 import com.elbuenprecio.sistema.model.*;
+import com.elbuenprecio.sistema.util.ExportadorPDF;
 import com.elbuenprecio.sistema.util.SesionActual;
 import com.elbuenprecio.sistema.util.Validador;
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.layout.Document;
-import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.UnitValue;
-import com.itextpdf.kernel.font.PdfFontFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,7 +14,6 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,13 +27,19 @@ public class VentaController {
     private final VentaDAO ventaDAO;
     private final ProductoDAO productoDAO;
     private final DetalleVentaDAO detalleVentaDAO;
+    private final ClienteDAO clienteDAO;
     private final List<DetalleVenta> carrito;
 
-    public VentaController() {
-        this.ventaDAO = new VentaDAO();
-        this.productoDAO = new ProductoDAO();
-        this.detalleVentaDAO = new DetalleVentaDAO();
+    public VentaController(VentaDAO ventaDAO, ProductoDAO productoDAO, DetalleVentaDAO detalleVentaDAO, ClienteDAO clienteDAO) {
+        this.ventaDAO = ventaDAO;
+        this.productoDAO = productoDAO;
+        this.detalleVentaDAO = detalleVentaDAO;
+        this.clienteDAO = clienteDAO;
         this.carrito = new ArrayList<>();
+    }
+
+    public VentaController() {
+        this(new VentaDAO(), new ProductoDAO(), new DetalleVentaDAO(), new ClienteDAO());
     }
 
     /**
@@ -160,7 +159,7 @@ public class VentaController {
 
             if (venta.getIdCliente() != null) {
                 try {
-                    Cliente cliente = new ClienteDAO().buscarPorId(venta.getIdCliente());
+                    Cliente cliente = clienteDAO.buscarPorId(venta.getIdCliente());
                     if (cliente != null) {
                         venta.setNombreCliente(cliente.getNombreCompleto());
                     }
@@ -176,71 +175,7 @@ public class VentaController {
             }
 
             String ruta = fileChooser.getSelectedFile().getAbsolutePath();
-            try (PdfWriter writer = new PdfWriter(ruta);
-                 PdfDocument pdfDoc = new PdfDocument(writer);
-                 Document document = new Document(pdfDoc)) {
-
-                var font = PdfFontFactory.createFont("Helvetica");
-                var boldFont = PdfFontFactory.createFont("Helvetica-Bold");
-
-                document.add(new Paragraph("EL BUEN PRECIO")
-                        .setFont(boldFont).setFontSize(18)
-                        .setMarginBottom(2));
-                document.add(new Paragraph("Sistema de Gestion de Ventas")
-                        .setFont(font).setFontSize(9)
-                        .setMarginBottom(10));
-
-                document.add(new Paragraph("COMPROBANTE DE VENTA")
-                        .setFont(boldFont).setFontSize(14)
-                        .setMarginBottom(8));
-
-                document.add(new Paragraph("Venta #: " + venta.getId()).setFont(font).setFontSize(10));
-                document.add(new Paragraph("Fecha: " + venta.getFecha().format(
-                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).setFont(font).setFontSize(10));
-                document.add(new Paragraph("Metodo de Pago: " + venta.getMetodoPago().name())
-                        .setFont(font).setFontSize(10));
-                if (venta.getNombreCliente() != null && !venta.getNombreCliente().isEmpty()) {
-                    document.add(new Paragraph("Cliente: " + venta.getNombreCliente())
-                            .setFont(font).setFontSize(10));
-                }
-
-                document.add(new Paragraph(" ").setFont(font));
-
-                Table pdfTable = new Table(UnitValue.createPercentArray(new float[]{4, 1, 2, 2}));
-                pdfTable.setWidth(UnitValue.createPercentValue(100));
-
-                pdfTable.addHeaderCell(new com.itextpdf.layout.element.Cell()
-                        .add(new Paragraph("Producto").setFont(boldFont).setFontSize(9)));
-                pdfTable.addHeaderCell(new com.itextpdf.layout.element.Cell()
-                        .add(new Paragraph("Cant.").setFont(boldFont).setFontSize(9)));
-                pdfTable.addHeaderCell(new com.itextpdf.layout.element.Cell()
-                        .add(new Paragraph("P. Unit.").setFont(boldFont).setFontSize(9)));
-                pdfTable.addHeaderCell(new com.itextpdf.layout.element.Cell()
-                        .add(new Paragraph("Subtotal").setFont(boldFont).setFontSize(9)));
-
-                BigDecimal subtotal = BigDecimal.ZERO;
-                for (DetalleVenta det : venta.getListaDetalles()) {
-                    pdfTable.addCell(new com.itextpdf.layout.element.Cell()
-                            .add(new Paragraph(det.getNombreProducto()).setFont(font).setFontSize(9)));
-                    pdfTable.addCell(new com.itextpdf.layout.element.Cell()
-                            .add(new Paragraph(String.valueOf(det.getCantidad())).setFont(font).setFontSize(9)));
-                    pdfTable.addCell(new com.itextpdf.layout.element.Cell()
-                            .add(new Paragraph("S/ " + det.getPrecioUnitario()).setFont(font).setFontSize(9)));
-                    pdfTable.addCell(new com.itextpdf.layout.element.Cell()
-                            .add(new Paragraph("S/ " + det.getSubtotal()).setFont(font).setFontSize(9)));
-                    subtotal = subtotal.add(det.getSubtotal());
-                }
-
-                document.add(pdfTable);
-                document.add(new Paragraph(" ").setFont(font));
-
-                document.add(new Paragraph("TOTAL: S/ " + venta.getTotal())
-                        .setFont(boldFont).setFontSize(14));
-                document.add(new Paragraph(" ").setFont(font));
-                document.add(new Paragraph("Gracias por su compra")
-                        .setFont(font).setFontSize(10)
-                        .setMarginTop(20));
-            }
+            ExportadorPDF.generarComprobanteVenta(venta, ruta);
 
             logger.info("Comprobante guardado en: {}", ruta);
             return ruta;

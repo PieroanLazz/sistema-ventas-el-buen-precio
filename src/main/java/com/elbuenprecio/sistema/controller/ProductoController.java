@@ -25,10 +25,14 @@ public class ProductoController {
     private final CategoriaDAO categoriaDAO;
     private final ProveedorDAO proveedorDAO;
 
+    public ProductoController(ProductoDAO productoDAO, CategoriaDAO categoriaDAO, ProveedorDAO proveedorDAO) {
+        this.productoDAO = productoDAO;
+        this.categoriaDAO = categoriaDAO;
+        this.proveedorDAO = proveedorDAO;
+    }
+
     public ProductoController() {
-        this.productoDAO = new ProductoDAO();
-        this.categoriaDAO = new CategoriaDAO();
-        this.proveedorDAO = new ProveedorDAO();
+        this(new ProductoDAO(), new CategoriaDAO(), new ProveedorDAO());
     }
 
     /**

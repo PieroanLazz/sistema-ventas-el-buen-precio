@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * DAO para la entidad DetalleVenta.
  */
-public class DetalleVentaDAO {
+public class DetalleVentaDAO implements ReadableDAO<DetalleVenta, Integer> {
 
     private static final Logger logger = LoggerFactory.getLogger(DetalleVentaDAO.class);
 
@@ -58,6 +58,36 @@ public class DetalleVentaDAO {
                     d.setIdVenta(rs.getInt("id_venta"));
                     lista.add(d);
                 }
+            }
+        }
+        return lista;
+    }
+
+    private static final String SELECT_BY_ID = "SELECT dv.*, p.nombre AS nombre_producto FROM detalle_venta dv JOIN productos p ON dv.id_producto = p.id WHERE dv.id = ?";
+    private static final String SELECT_ALL = "SELECT dv.*, p.nombre AS nombre_producto FROM detalle_venta dv JOIN productos p ON dv.id_producto = p.id ORDER BY dv.id DESC LIMIT 200";
+
+    @Override
+    public DetalleVenta buscarPorId(Integer id) throws SQLException {
+        try (Connection conn = ConexionDB.getInstancia().getConexion();
+             PreparedStatement ps = conn.prepareStatement(SELECT_BY_ID)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapearDetalle(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public List<DetalleVenta> listarTodos() throws SQLException {
+        List<DetalleVenta> lista = new ArrayList<>();
+        try (Connection conn = ConexionDB.getInstancia().getConexion();
+             PreparedStatement ps = conn.prepareStatement(SELECT_ALL);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(mapearDetalle(rs));
             }
         }
         return lista;

@@ -11,18 +11,15 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Pruebas unitarias para ProductoDAO.
- * Requiere base de datos MySQL configurada con datos de prueba.
- */
+@Tag("integracion")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ProductoDAOTest {
 
-    private static ProductoDAO productoDAO;
+    private ProductoDAO productoDAO;
     private static int productoId;
 
-    @BeforeAll
-    static void setup() {
+    @BeforeEach
+    void setup() {
         productoDAO = new ProductoDAO();
     }
 

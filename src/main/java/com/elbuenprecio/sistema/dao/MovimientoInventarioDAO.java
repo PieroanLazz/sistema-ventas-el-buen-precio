@@ -15,14 +15,25 @@ import java.util.List;
  * DAO para la entidad MovimientoInventario.
  * Registra movimientos de stock con transaccionalidad.
  */
-public class MovimientoInventarioDAO {
+public class MovimientoInventarioDAO implements ReadableDAO<MovimientoInventario, Integer> {
 
     private static final Logger logger = LoggerFactory.getLogger(MovimientoInventarioDAO.class);
+    private final ProductoDAO productoDAO;
+
+    public MovimientoInventarioDAO() {
+        this.productoDAO = new ProductoDAO();
+    }
+
+    public MovimientoInventarioDAO(ProductoDAO productoDAO) {
+        this.productoDAO = productoDAO;
+    }
 
     private static final String INSERT = "INSERT INTO movimientos_inventario (id_producto, fecha, tipo, cantidad, motivo, id_usuario) VALUES (?, ?, ?, ?, ?, ?)";
     private static final String SELECT_BY_PRODUCTO = "SELECT m.*, p.nombre AS nombre_producto, u.nombre AS nombre_usuario FROM movimientos_inventario m JOIN productos p ON m.id_producto = p.id JOIN usuarios u ON m.id_usuario = u.id WHERE m.id_producto = ? ORDER BY m.fecha DESC";
     private static final String SELECT_BY_PERIODO = "SELECT m.*, p.nombre AS nombre_producto, u.nombre AS nombre_usuario FROM movimientos_inventario m JOIN productos p ON m.id_producto = p.id JOIN usuarios u ON m.id_usuario = u.id WHERE m.fecha BETWEEN ? AND ? ORDER BY m.fecha DESC";
     private static final String SELECT_ALL = "SELECT m.*, p.nombre AS nombre_producto, u.nombre AS nombre_usuario FROM movimientos_inventario m JOIN productos p ON m.id_producto = p.id JOIN usuarios u ON m.id_usuario = u.id ORDER BY m.fecha DESC LIMIT 200";
+
+    private static final String SELECT_BY_ID = "SELECT m.*, p.nombre AS nombre_producto, u.nombre AS nombre_usuario FROM movimientos_inventario m JOIN productos p ON m.id_producto = p.id JOIN usuarios u ON m.id_usuario = u.id WHERE m.id = ?";
 
     /**
      * Registra un movimiento de inventario y actualiza el stock del producto
@@ -54,8 +65,7 @@ public class MovimientoInventarioDAO {
                 default -> throw new SQLException("Tipo de movimiento inválido: " + movimiento.getTipo());
             }
 
-            ProductoDAO productoDAO = new ProductoDAO();
-            productoDAO.actualizarStock(movimiento.getIdProducto(), signo * movimiento.getCantidad(), conn);
+        this.productoDAO.actualizarStock(movimiento.getIdProducto(), signo * movimiento.getCantidad(), conn);
 
             conn.commit();
             logger.info("Movimiento {} registrado: producto={}, cantidad={}", movimiento.getTipo(), movimiento.getIdProducto(), movimiento.getCantidad());
@@ -78,6 +88,20 @@ public class MovimientoInventarioDAO {
                 }
             }
         }
+    }
+
+    @Override
+    public MovimientoInventario buscarPorId(Integer id) throws SQLException {
+        try (Connection conn = ConexionDB.getInstancia().getConexion();
+             PreparedStatement ps = conn.prepareStatement(SELECT_BY_ID)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapearMovimiento(rs);
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -127,6 +151,7 @@ public class MovimientoInventarioDAO {
     /**
      * Lista todos los movimientos (hasta 200).
      */
+    @Override
     public List<MovimientoInventario> listarTodos() throws SQLException {
         List<MovimientoInventario> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getInstancia().getConexion();

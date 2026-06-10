@@ -19,6 +19,15 @@ import java.util.List;
 public class VentaDAO implements CrudDAO<Venta, Integer> {
 
     private static final Logger logger = LoggerFactory.getLogger(VentaDAO.class);
+    private final ProductoDAO productoDAO;
+
+    public VentaDAO() {
+        this.productoDAO = new ProductoDAO();
+    }
+
+    public VentaDAO(ProductoDAO productoDAO) {
+        this.productoDAO = productoDAO;
+    }
 
     private static final String INSERT = "INSERT INTO ventas (fecha, total, metodo_pago, id_cliente, id_usuario, estado) VALUES (?, ?, ?, ?, ?, ?)";
     private static final String UPDATE = "UPDATE ventas SET total=?, metodo_pago=?, id_cliente=?, estado=? WHERE id=?";
@@ -49,8 +58,7 @@ public class VentaDAO implements CrudDAO<Venta, Integer> {
 
             int idVenta = insertarCabecera(venta, conn);
 
-            ProductoDAO productoDAO = new ProductoDAO();
-            for (DetalleVenta detalle : detalles) {
+        for (DetalleVenta detalle : detalles) {
                 detalle.setIdVenta(idVenta);
                 insertarDetalle(detalle, conn);
                 productoDAO.actualizarStock(detalle.getIdProducto(), -detalle.getCantidad(), conn);
@@ -243,8 +251,7 @@ public class VentaDAO implements CrudDAO<Venta, Integer> {
             }
             
             // 2. Obtener los detalles de la venta para devolver el stock
-            ProductoDAO productoDAO = new ProductoDAO();
-            String sqlDetalle = "SELECT id_producto, cantidad FROM detalle_venta WHERE id_venta=?";
+        String sqlDetalle = "SELECT id_producto, cantidad FROM detalle_venta WHERE id_venta=?";
             try (PreparedStatement psDetalle = conn.prepareStatement(sqlDetalle)) {
                 psDetalle.setInt(1, idVenta);
                 try (ResultSet rs = psDetalle.executeQuery()) {
@@ -252,7 +259,7 @@ public class VentaDAO implements CrudDAO<Venta, Integer> {
                         int idProducto = rs.getInt("id_producto");
                         int cantidad = rs.getInt("cantidad");
                         // Restauramos el stock sumando la cantidad
-                        productoDAO.actualizarStock(idProducto, cantidad, conn);
+                        this.productoDAO.actualizarStock(idProducto, cantidad, conn);
                     }
                 }
             }
@@ -319,11 +326,7 @@ public class VentaDAO implements CrudDAO<Venta, Integer> {
 
     @Override
     public boolean eliminarLogico(Integer id) throws SQLException {
-        try (Connection conn = ConexionDB.getInstancia().getConexion();
-             PreparedStatement ps = conn.prepareStatement(DELETE_LOGICO)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
-        }
+        return anularVenta(id);
     }
 
     @Override

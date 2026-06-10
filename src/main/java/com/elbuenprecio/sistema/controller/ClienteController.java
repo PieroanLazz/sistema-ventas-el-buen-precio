@@ -21,9 +21,13 @@ public class ClienteController {
     private final ClienteDAO clienteDAO;
     private final DetalleVentaDAO detalleVentaDAO;
 
+    public ClienteController(ClienteDAO clienteDAO, DetalleVentaDAO detalleVentaDAO) {
+        this.clienteDAO = clienteDAO;
+        this.detalleVentaDAO = detalleVentaDAO;
+    }
+
     public ClienteController() {
-        this.clienteDAO = new ClienteDAO();
-        this.detalleVentaDAO = new DetalleVentaDAO();
+        this(new ClienteDAO(), new DetalleVentaDAO());
     }
 
     /**

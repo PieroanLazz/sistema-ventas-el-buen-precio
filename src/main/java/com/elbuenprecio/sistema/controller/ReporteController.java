@@ -23,10 +23,14 @@ public class ReporteController {
     private final ProductoDAO productoDAO;
     private final MovimientoInventarioDAO movimientoDAO;
 
+    public ReporteController(VentaDAO ventaDAO, ProductoDAO productoDAO, MovimientoInventarioDAO movimientoDAO) {
+        this.ventaDAO = ventaDAO;
+        this.productoDAO = productoDAO;
+        this.movimientoDAO = movimientoDAO;
+    }
+
     public ReporteController() {
-        this.ventaDAO = new VentaDAO();
-        this.productoDAO = new ProductoDAO();
-        this.movimientoDAO = new MovimientoInventarioDAO();
+        this(new VentaDAO(), new ProductoDAO(), new MovimientoInventarioDAO());
     }
 
     /**

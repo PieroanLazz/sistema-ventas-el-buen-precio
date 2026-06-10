@@ -164,17 +164,25 @@ public class DashboardView extends JFrame {
         menuLateral.agregarBotonMenu("Dashboard", "dashboard", this::mostrarDashboard);
         menuLateral.setAccionCerrarSesion(this::cerrarSesion);
 
-        if (usuario.getRol() == Rol.ADMIN || usuario.getRol() == Rol.VENDEDOR) {
+        if (loginController.tienePermiso("ventas")) {
             menuLateral.agregarBotonMenu("Registro de Ventas", "ventas", () -> mostrarModulo("ventas"));
+        }
+        if (loginController.tienePermiso("clientes")) {
             menuLateral.agregarBotonMenu("Clientes", "clientes", () -> mostrarModulo("clientes"));
+        }
+        if (loginController.tienePermiso("cierre_caja")) {
             menuLateral.agregarBotonMenu("Cierre de Caja", "cierrecaja", () -> mostrarModulo("cierrecaja"));
         }
-        if (usuario.getRol() == Rol.ADMIN || usuario.getRol() == Rol.ALMACENERO) {
+        if (loginController.tienePermiso("inventario")) {
             menuLateral.agregarBotonMenu("Inventario", "inventario", () -> mostrarModulo("inventario"));
+        }
+        if (loginController.tienePermiso("productos")) {
             menuLateral.agregarBotonMenu("Productos", "productos", () -> mostrarModulo("productos"));
+        }
+        if (loginController.tienePermiso("proveedores")) {
             menuLateral.agregarBotonMenu("Proveedores", "proveedores", () -> mostrarModulo("proveedores"));
         }
-        if (usuario.getRol() == Rol.ADMIN) {
+        if (loginController.tienePermiso("reportes")) {
             menuLateral.agregarBotonMenu("Reportes", "reportes", () -> mostrarModulo("reportes"));
         }
 
